@@ -20,7 +20,7 @@ const wake = document.querySelector<HTMLInputElement>('#room-wake')!;
 const captureHint = document.querySelector<HTMLElement>('#room-capture-hint')!;
 const endpointKey = 'kurocat.multiplayer.endpoint';
 const defaultAddress = addressFromEndpoint(import.meta.env.VITE_KUROCAT_MULTIPLAYER_URL || '')
-  ?? { host: '127.0.0.1', port: '8765', secure: false };
+  ?? { host: '127.0.0.1', port: '8765', secure: secure.defaultChecked };
 const errors = new Set(['invalid_endpoint', 'invalid_server_key', 'invalid_message', 'connection_failed',
   'room_full', 'session_ended', 'guest_window']);
 let current: RoomView | null = null;
