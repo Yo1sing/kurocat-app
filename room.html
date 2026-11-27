@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KuroCat</title>
+  </head>
+  <body class="room-body">
+    <main class="room-panel">
+      <h1 data-i18n="multiplayer.title">好友来串门</h1>
+      <form id="room-connect">
+        <div class="room-server-fields">
+          <div>
+            <label for="room-host" data-i18n="multiplayer.server">服务器 IP 或域名</label>
+            <input id="room-host" type="text" placeholder="127.0.0.1" spellcheck="false" autocomplete="off" maxlength="253" required>
+          </div>
+          <div>
+            <label for="room-port" data-i18n="multiplayer.port">端口</label>
+            <input id="room-port" type="text" inputmode="numeric" placeholder="8765" autocomplete="off" maxlength="5" required>
+          </div>
+        </div>
+        <label class="room-secure"><input type="checkbox" id="room-secure"><span data-i18n="multiplayer.secure">使用加密连接</span></label>
+        <label for="room-key" data-i18n="multiplayer.server_key">服务器密钥</label>
+        <input id="room-key" type="password" spellcheck="false" autocomplete="off" required>
+        <div class="room-buttons">
+          <button type="submit" id="room-submit" data-i18n="multiplayer.connect">连接</button>
+        </div>
+      </form>
+      <section id="room-active" hidden>
+        <ul id="room-members" aria-label="Online members"></ul>
+        <div class="room-options">
+          <label><input type="checkbox" id="room-typing"><span data-i18n="multiplayer.share_typing">共享打字动作</span></label>
+          <label><input type="checkbox" id="room-pointer"><span data-i18n="multiplayer.share_pointer">共享鼠标活动</span></label>
+          <label><input type="checkbox" id="room-wake"><span data-i18n="multiplayer.wake">来访猫会吵醒我的猫</span></label>
+        </div>
+        <p class="room-hint" id="room-capture-hint" data-i18n="multiplayer.capture_unavailable" hidden>自动活动共享需要受支持的密码保护。</p>
+        <button type="button" id="room-leave" data-i18n="multiplayer.disconnect">断开连接</button>
+      </section>
+      <p id="room-status" role="status" aria-live="polite"></p>
+      <button type="button" id="room-cancel" data-i18n="multiplayer.cancel" hidden>取消</button>
+    </main>
+    <script type="module" src="/src/multiplayer/roomMain.ts"></script>
+  </body>
+</html>

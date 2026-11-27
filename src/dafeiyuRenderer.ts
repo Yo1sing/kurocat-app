@@ -72,6 +72,7 @@ export class DaFeiYuRenderer {
   private keyTimes: number[] = [];
   private typingHeat = 0;
   private blushLevel = 0;
+  private blushUntil = 0;
   private moodTier: 0 | 1 | 2 = 0;
   private moodChangedAt = -10000;
   private nextBlinkAt = performance.now() + 3600 + Math.random() * 2600;
@@ -166,11 +167,24 @@ export class DaFeiYuRenderer {
 
   public onPrivacyModeChanged(active: boolean): void {
     if (active) {
+      this.clearBlush();
       this.leftHand.heldVks.clear();
       this.rightHand.heldVks.clear();
       this.tail.heldVks.clear();
       this.ripples.length = 0;
     }
+  }
+
+  public showBlush(now: number): void {
+    this.blushUntil = now + 2600;
+  }
+
+  public clearBlush(): void {
+    this.blushUntil = 0;
+  }
+
+  public isBlushing(now: number): boolean {
+    return now < this.blushUntil;
   }
 
   public onPrivacyTyping(): void {
@@ -218,6 +232,7 @@ export class DaFeiYuRenderer {
     layout: DaFeiYuLayout,
     repeat: boolean,
     useTail: boolean,
+    trackHeat: boolean,
   ): void {
     if (layout.privacyMode || repeat) return;
     const now = performance.now();
@@ -225,7 +240,7 @@ export class DaFeiYuRenderer {
     this.lastKeyGazeAt = now;
     this.lastKeyPtX = pt.x;
     this.lastKeyPtY = pt.y;
-    this.keyTimes.push(now);
+    if (trackHeat) this.keyTimes.push(now);
     this.bodyBob = Math.min(1.1, this.bodyBob + 0.72);
 
     const charX = layout.is108 ? 268 : 192;
@@ -364,6 +379,7 @@ export class DaFeiYuRenderer {
       isHappy ? 0.45 : 0,
       layout.privacyMode ? 0.46 : 0,
       this.moodTier === 1 ? 0.55 : this.moodTier === 2 ? 0.85 : 0,
+      !layout.privacyMode && this.isBlushing(now) ? 0.88 : 0,
     );
     this.blushLevel += (targetBlush - this.blushLevel) * (1 - Math.exp(-3.2 * dt));
 
@@ -815,6 +831,7 @@ export class DaFeiYuRenderer {
 
     let exprKey: 'idle' | 'blink' | 'shy' | 'happy' = 'idle';
     if (layout.privacyMode) exprKey = 'blink';
+    else if (this.isBlushing(now)) exprKey = 'shy';
     else if (isHappy || this.moodTier === 2) exprKey = 'happy';
     else if (this.moodTier === 1) exprKey = 'shy';
     else if (isBlinking) exprKey = 'blink';

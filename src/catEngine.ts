@@ -1653,7 +1653,7 @@ export class KuroCatEngine {
   }
 
   /** Interactive demo trigger: immediately shows airplane ears + 3-beat grumpy tail desk-thump! */
-  public triggerCrossDemo(): void {
+  public triggerCrossDemo(direction?: -1 | 1): void {
     const now = performance.now();
     this.wakeCat(now, 'gentle');
     this.wakeAt = -10000;
@@ -1662,7 +1662,7 @@ export class KuroCatEngine {
     this.lastPokeAt = now;
     this.isCross = true;
     this.crossSince = now;
-    this.crossHuffDir = this.cursorRelX >= 0.5 ? -1 : 1;
+    this.crossHuffDir = direction ?? (this.cursorRelX >= 0.5 ? -1 : 1);
     this.thumpPhase = 0;
   }
 
@@ -1837,6 +1837,31 @@ export class KuroCatEngine {
     this.wakeAction(now);
   }
 
+  public isSleeping(): boolean {
+    return this.catBreed !== 'dafeiyu' && this.asleep;
+  }
+
+  public playMultiplayerBurst(direction?: -1 | 1): void {
+    if (this.privacyMode) return;
+    if (this.catBreed === 'dafeiyu') {
+      const now = performance.now();
+      this.wakeCat(now, 'gentle');
+      this.dafeiyu.showBlush(now);
+    } else {
+      this.triggerCrossDemo(direction);
+    }
+  }
+
+  public playMultiplayerPet(): void {
+    if (this.privacyMode) return;
+    this.dafeiyu.clearBlush();
+    this.triggerHappyDemo();
+  }
+
+  public isInMultiplayerBurst(): boolean {
+    return this.catBreed === 'dafeiyu' ? this.dafeiyu.isBlushing(performance.now()) : this.isCross;
+  }
+
   // ---- Flexible spine coordinate system (exact match to measured 0.3s -> 2.2s shear!) ----
 
   private spinePoint(t: number, breath: number): Vec2 {
@@ -1904,10 +1929,18 @@ export class KuroCatEngine {
       if (!repeat) this.onPrivacyTyping();
       return;
     }
+    this.pressKey(vk, repeat, true);
+  }
+
+  public playMultiplayerKey(vk: number): void {
+    if (!this.privacyMode) this.pressKey(vk, false, false);
+  }
+
+  private pressKey(vk: number, repeat: boolean, realInput: boolean): void {
     const now = performance.now();
     const spec = resolveKeyByVk(vk, this.keyboardLayout);
     if (!spec) return;
-    this.wakeCat(now, repeat ? 'gentle' : 'abrupt');
+    this.wakeCat(now, realInput && !repeat ? 'abrupt' : 'gentle');
 
     const anim = this.keyAnims.get(spec.id);
     if (anim) {
@@ -1928,17 +1961,17 @@ export class KuroCatEngine {
 
     const prevAnyKeyAt = this.lastAnyKeyAt;
     this.lastAnyKeyAt = now;
-    this.recentKeyTimes.push(now);
-    if (this.recentKeyTimes.length > 26) this.recentKeyTimes.shift();
+    if (realInput) {
+      this.recentKeyTimes.push(now);
+      if (this.recentKeyTimes.length > 26) this.recentKeyTimes.shift();
 
-    // Key mashing (4+ keys within 180ms) irritates the cat slightly!
-    let burstCount = 0;
-    for (let i = this.recentKeyTimes.length - 1; i >= 0; i--) {
-      if (now - this.recentKeyTimes[i] <= 180) burstCount++;
-      else break;
-    }
-    if (burstCount >= 4) {
-      this.pokeAnnoy(0.32, now);
+      // Key mashing (4+ keys within 180ms) irritates the cat slightly!
+      let burstCount = 0;
+      for (let i = this.recentKeyTimes.length - 1; i >= 0; i--) {
+        if (now - this.recentKeyTimes[i] <= 180) burstCount++;
+        else break;
+      }
+      if (burstCount >= 4) this.pokeAnnoy(0.32, now);
     }
 
     this.bodyBob = Math.min(1.15, this.bodyBob + 0.65);
@@ -1960,7 +1993,7 @@ export class KuroCatEngine {
         useTail ||
         this.shouldUseTailForKey(spec, rawKeyPt, dafeiyuMouseBusy, prevAnyKeyAt, now);
       const pt = dafeiyuUseTail ? this.getTailTargetPoint(spec) : rawKeyPt;
-      this.dafeiyu.onKeyDown(vk, pt, dafeiyuLayout, repeat, dafeiyuUseTail);
+      this.dafeiyu.onKeyDown(vk, pt, dafeiyuLayout, repeat, dafeiyuUseTail, realInput);
       if (this.showKeyBubbles) {
         const label = formatBubbleForVk(vk, spec);
         if (label) {

@@ -8,6 +8,8 @@ mod input_hook;
 #[cfg(target_os = "macos")]
 mod macos_window;
 mod mcp;
+mod multiplayer;
+mod multiplayer_auth;
 mod obs;
 mod privacy;
 mod tray;
@@ -385,6 +387,7 @@ pub fn is_pet_visible(app: &AppHandle) -> bool {
 }
 
 pub fn set_pet_visible(app: &AppHandle, visible: bool) {
+    multiplayer::set_guests_visible(app, visible);
     #[cfg(windows)]
     let on_top = app
         .state::<AppState>()
@@ -4584,6 +4587,9 @@ fn start_hit_test_loop(
             }
             let alt_override = input_hook::is_alt_pressed();
             let effective_locked = locked && !alt_override;
+            if last_effective_locked != effective_locked {
+                multiplayer::set_guests_click_through(&app, effective_locked);
+            }
 
             // Map window-relative (rx, ry) into exact pet-local (pet_rx, pet_ry),
             // since at small scales (20%..90%) the pet is anchored bottom-right inside a min-safe menu window!
@@ -5929,6 +5935,14 @@ pub fn run() {
             get_resolved_locale,
             trim_idle_memory,
             get_cats,
+            multiplayer::get_multiplayer_cats,
+            multiplayer::multiplayer_capture_supported,
+            multiplayer::configure_multiplayer_capture,
+            multiplayer::read_multiplayer_activity,
+            multiplayer::open_multiplayer_room,
+            multiplayer::sync_multiplayer_guests,
+            multiplayer::multiplayer_guest_side,
+            multiplayer_auth::multiplayer_connection_proof,
             get_game_active,
             get_admin_status,
             diagnose_macos_input,

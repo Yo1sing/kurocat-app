@@ -2588,7 +2588,7 @@ export class KuroCatEngine3D {
     this.sEars.kick(2.2);
   }
 
-  public triggerCrossDemo(): void {
+  public triggerCrossDemo(direction?: -1 | 1): void {
     this.wake('gentle');
     this.wakeAt = -100;
     this.curiousUntil = -100;
@@ -2596,7 +2596,7 @@ export class KuroCatEngine3D {
     this.lastPoke = this.elapsed;
     this.isCross = true;
     this.crossSince = this.elapsed;
-    this.crossHuffDir = this.cursorNdc.x >= 0 ? -1 : 1;
+    this.crossHuffDir = direction ?? (this.cursorNdc.x >= 0 ? -1 : 1);
     this.thumpPhase = 0;
   }
 

@@ -393,6 +393,8 @@ fn build_tray_menu(
             ],
         )?
     };
+    let multiplayer =
+        MenuItem::with_id(app, "multiplayer", t(lang, "multiplayer.title"), true, None::<&str>)?;
     let check_update = MenuItem::with_id(
         app,
         "check_update",
@@ -480,6 +482,7 @@ fn build_tray_menu(
             &interact_menu,
             &obs_menu,
             &system_menu,
+            &multiplayer,
             &sep2,
             &check_update,
             &quit,
@@ -501,6 +504,7 @@ fn build_tray_menu(
             &interact_menu,
             &obs_menu,
             &system_menu,
+            &multiplayer,
             &sep2,
             &check_update,
             &quit,
@@ -522,6 +526,7 @@ fn build_tray_menu(
             &interact_menu,
             &obs_menu,
             &system_menu,
+            &multiplayer,
             &sep2,
             &check_update,
             &quit,
@@ -696,6 +701,14 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                         }
                         set_pet_visible(app, next_vis);
                     }
+                }
+                "multiplayer" => {
+                    let app = app.clone();
+                    tauri::async_runtime::spawn(async move {
+                        if let Err(err) = crate::multiplayer::open_multiplayer_room(app).await {
+                            eprintln!("[KuroCat] Failed to open the room window: {err}");
+                        }
+                    });
                 }
                 "pause_guard" => {
                     let next = !state

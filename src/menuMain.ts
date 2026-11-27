@@ -718,6 +718,10 @@ async function bootstrap(): Promise<void> {
         case 'toggle-autostart':
           void applySettingsPatch({ autostart: !settings.autostart });
           break;
+        case 'open-multiplayer':
+          closeMenu();
+          void invoke('open_multiplayer_room').catch(console.error);
+          break;
         case 'toggle-obs': {
           const nextObs = !settings.obsEnabled;
           void applySettingsPatch({

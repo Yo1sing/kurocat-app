@@ -10,6 +10,8 @@ export default defineConfig({
       input: {
         main: path.resolve(__dirname, 'index.html'),
         menu: path.resolve(__dirname, 'menu.html'),
+        room: path.resolve(__dirname, 'room.html'),
+        roomGuest: path.resolve(__dirname, 'room-guest.html'),
         obs: path.resolve(__dirname, 'obs.html'),
       },
     },

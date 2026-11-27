@@ -31,6 +31,7 @@ pub fn start_password_privacy_watcher(
                     .unwrap_or(true);
 
             if !guard_enabled {
+                crate::multiplayer::set_detector_available(false);
                 if active {
                     active = false;
                     clear_streak = 0;
@@ -64,6 +65,7 @@ pub fn start_password_privacy_watcher(
                     let _ = app.emit("kuro-privacy", false);
                 }
             }
+            crate::multiplayer::set_detector_available(cfg!(any(windows, target_os = "macos")));
         }
     });
 }

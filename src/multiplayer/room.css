@@ -1,0 +1,81 @@
+:root {
+  font: 14px/1.5 system-ui, sans-serif;
+  color-scheme: light dark;
+}
+
+body { margin: 0; }
+
+.room-body {
+  background: #172321;
+  color: #eef8ef;
+  color-scheme: dark;
+}
+
+.room-panel { padding: 24px; }
+.room-panel h1 { margin: 0 0 20px; font-size: 23px; }
+.room-panel label { display: block; margin-bottom: 5px; }
+.room-panel input[type='text'], .room-panel input[type='password'] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #61746b;
+  border-radius: 7px;
+  background: #253630;
+  color: inherit;
+  font: inherit;
+}
+.room-server-fields { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 10px; }
+.room-panel .room-secure { display: flex; align-items: center; margin: 8px 0 13px; }
+.room-secure input { margin-right: 8px; accent-color: #cef28c; }
+#room-key { font-family: ui-monospace, monospace; }
+.room-panel button {
+  border: 1px solid #708579;
+  border-radius: 7px;
+  padding: 8px 12px;
+  background: #253630;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.room-panel button:disabled { opacity: .5; cursor: default; }
+.room-panel button:hover:enabled { background: #344b41; }
+.room-buttons { display: flex; margin: 12px 0 0; }
+.room-buttons > * + * { margin-left: 8px; }
+#room-submit { background: #cef28c; border-color: #cef28c; color: #1d341b; font-weight: 650; }
+#room-submit:hover:enabled { background: #ddf7ad; }
+#room-members { margin: 13px 0; padding-left: 20px; }
+.room-options { margin: 15px 0; }
+.room-options label { display: flex; align-items: center; }
+.room-options input { margin-right: 8px; accent-color: #cef28c; }
+.room-hint, #room-status { color: #c2d3c9; }
+#room-status[data-error='true'] { color: #ffc8bd; }
+
+.guest-body { overflow: hidden; background: transparent; user-select: none; }
+#guest-pet {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#guest-pet:disabled { cursor: default; }
+#guest-canvas { display: block; width: 100%; height: 100%; }
+#guest-drag {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 90%;
+  padding: 3px 10px;
+  border: 1px solid #647e70;
+  border-radius: 12px;
+  background: #172321;
+  color: #eef8ef;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: grab;
+}

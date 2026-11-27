@@ -74,6 +74,13 @@ static PASSWORD_PRIVACY_ACTIVE: AtomicBool = AtomicBool::new(false);
 
 pub fn set_password_privacy_active(active: bool) {
     PASSWORD_PRIVACY_ACTIVE.store(active, Ordering::SeqCst);
+    if active {
+        crate::multiplayer::reset_capture();
+    }
+}
+
+pub fn allows_room_activity() -> bool {
+    !HOOKS_PAUSED.load(Ordering::SeqCst) && !PASSWORD_PRIVACY_ACTIVE.load(Ordering::SeqCst)
 }
 #[cfg(windows)]
 static WIN_HOOK_TID: AtomicU32 = AtomicU32::new(0);
@@ -147,6 +154,7 @@ pub fn set_hooks_paused(paused: bool) {
         ALT_HELD.store(false, Ordering::Relaxed);
         #[cfg(windows)]
         WIN_HOOK_LEFT_DOWN.store(false, Ordering::Release);
+        crate::multiplayer::reset_capture();
     }
     #[cfg(windows)]
     {
@@ -539,6 +547,7 @@ pub fn start_global_hooks(app: AppHandle) {
                         if let Some(repeat) = dedup.on_key_down(vk, source, Instant::now()) {
                             if !repeat {
                                 KEY_EVENTS_RECEIVED.fetch_add(1, Ordering::Relaxed);
+                                crate::multiplayer::record_key();
                             }
                             emit_input(&app, InputEvent::KeyDown { vk, scan, repeat });
                         }
@@ -598,6 +607,7 @@ pub fn start_global_hooks(app: AppHandle) {
                         if now.duration_since(last_mouse_emit) >= min_gap {
                             last_mouse_emit = now;
                             last_mouse_xy = Some((x, y));
+                            crate::multiplayer::record_pointer(x, y);
                             let (nx, ny) = normalize_screen_point(x, y);
                             emit_input(&app, InputEvent::MouseMove { x, y, nx, ny });
                         }

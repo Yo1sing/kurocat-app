@@ -11,6 +11,7 @@ import {
 } from './catEngine';
 import { catAudio } from './audio';
 import { AgentCompanionController, type AgentCompanionEvent } from './agentCompanion';
+import { DesktopRoom } from './multiplayer/desktopRoom';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import {
   getKeyboardLayout,
@@ -221,6 +222,26 @@ const agentCompanion = new AgentCompanionController({
   getTarget: () => (active3d && engine3d ? engine3d : engine),
   is3DTarget: () => Boolean(active3d && engine3d),
   allowSound: () => settings.soundEnabled !== false,
+});
+
+const multiplayer = new DesktopRoom({
+  skin: () => settings.catBreed,
+  playPet: () => {
+    if (privacyActive) return;
+    if (active3d && engine3d) engine3d.triggerHappyDemo();
+    else engine.playMultiplayerPet();
+  },
+  playBurst: () => {
+    if (privacyActive) return;
+    if (active3d && engine3d) engine3d.triggerCrossDemo();
+    else engine.playMultiplayerBurst();
+  },
+  isSleeping: () => !privacyActive && (active3d && engine3d ? engine3d.getSleepStatus().asleep : engine.isSleeping()),
+  wake: (direction) => {
+    if (privacyActive) return;
+    if (active3d && engine3d) engine3d.triggerCrossDemo(direction);
+    else engine.playMultiplayerBurst(direction);
+  },
 });
 
 window.addEventListener('resize', () => engine3d?.resize());
@@ -1119,6 +1140,7 @@ async function triggerManualUpdateCheck(): Promise<void> {
 
 async function bootstrap(): Promise<void> {
   engine.start();
+  void multiplayer.start().catch(console.error);
 
   // Hide Windows-only desktop shortcut button on macOS
   if (/Mac/i.test(navigator.platform) || /Macintosh/i.test(navigator.userAgent)) {
@@ -1139,6 +1161,7 @@ async function bootstrap(): Promise<void> {
     ]);
     settings = loadedSettings;
     adminStatus = loadedAdmin;
+    multiplayer.updateSettings();
     lastKnownLockState = settings.clickThroughLocked;
     if (Array.isArray(loadedCats) && loadedCats.length > 0) {
       catList = loadedCats;
@@ -1274,6 +1297,7 @@ async function bootstrap(): Promise<void> {
     const prevLock = lastKnownLockState;
     const prevRenderMode = settings.renderMode;
     settings = ev.payload;
+    multiplayer.updateSettings();
     if (prevRenderMode === '2d' && settings.renderMode !== '2d') {
       webgl3dUnavailable = false;
     }
@@ -1878,6 +1902,10 @@ async function bootstrap(): Promise<void> {
         break;
       case 'toggle-autostart':
         void applySettingsPatch({ autostart: !settings.autostart });
+        break;
+      case 'open-multiplayer':
+        closeContextMenu();
+        void invoke('open_multiplayer_room').catch(console.error);
         break;
       case 'toggle-mcp':
         void applySettingsPatch({ mcpEnabled: !settings.mcpEnabled });
