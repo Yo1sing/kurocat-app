@@ -1811,10 +1811,12 @@ dependencies = [
 
 [[package]]
 name = "kuro-cat-pet"
-version = "5.1.3"
+version = "5.1.7"
 dependencies = [
  "block2",
+ "cc",
  "getrandom 0.2.17",
+ "gtk",
  "hex",
  "hmac",
  "objc2",
@@ -1826,7 +1828,10 @@ dependencies = [
  "sha2 0.10.9",
  "tauri",
  "tauri-build",
+ "webkit2gtk",
+ "webview2-com",
  "windows 0.58.0",
+ "windows-core 0.62.2",
  "windows-sys 0.59.0",
 ]
 

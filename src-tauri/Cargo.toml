@@ -1,6 +1,6 @@
 [package]
 name = "kuro-cat-pet"
-version = "5.1.3"
+version = "5.1.7"
 description = "Cross-platform desktop cat typing & mouse companion for Windows and macOS"
 authors = ["Kevin Hao"]
 edition = "2021"
@@ -17,8 +17,10 @@ path = "src/main.rs"
 default = []
 layout-108 = []
 win7 = ["tauri/custom-protocol"]
+kylin-v10 = []
 
 [build-dependencies]
+cc = "1"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
@@ -29,6 +31,10 @@ getrandom = "0.2"
 hex = "0.4"
 hmac = "0.12"
 sha2 = "0.10"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+webkit2gtk = "2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
@@ -54,12 +60,15 @@ windows-sys = { version = "0.59", features = [
 windows = { version = "0.58", features = [
   "Win32_Foundation",
   "Win32_System_Com",
+  "Win32_System_TaskScheduler",
   "Win32_UI_Accessibility",
 ] }
+webview2-com = "0.39"
+windows-core = "0.62"
 
 [profile.release]
 panic = "abort"
 codegen-units = 1
 lto = true
-opt-level = "s"
+opt-level = "z"
 strip = true
