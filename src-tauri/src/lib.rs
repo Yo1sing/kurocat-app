@@ -8165,7 +8165,6 @@ pub fn run() {
             get_resolved_locale,
             trim_idle_memory,
             get_cats,
-            multiplayer::get_multiplayer_cats,
             multiplayer::multiplayer_capture_supported,
             multiplayer::configure_multiplayer_capture,
             multiplayer::read_multiplayer_activity,

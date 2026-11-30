@@ -1,4 +1,4 @@
-use crate::{cats, AppState, WEBVIEW_BROWSER_ARGS};
+use crate::{AppState, WEBVIEW_BROWSER_ARGS};
 use serde::Serialize;
 use std::{
     collections::VecDeque,
@@ -262,11 +262,6 @@ pub fn read_multiplayer_activity(window: WebviewWindow, state: State<'_, AppStat
     } else {
         Activity::default()
     }
-}
-
-#[tauri::command]
-pub fn get_multiplayer_cats() -> Vec<cats::CatSkinConfig> {
-    cats::builtin_cats()
 }
 
 #[tauri::command]

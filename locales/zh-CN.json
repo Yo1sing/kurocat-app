@@ -5,6 +5,7 @@
     "code": "zh-CN"
   },
   "multiplayer": {
+    "pet_received": "朋友摸了摸你",
     "title": "好友来串门",
     "server": "服务器 IP 或域名",
     "port": "端口",

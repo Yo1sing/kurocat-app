@@ -1191,6 +1191,23 @@ html.win7-ulw-mode .floating-side-menu {
   display: none;
 }
 
+.multiplayer-pet-notice {
+  position: fixed;
+  bottom: 6px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  max-width: calc(100vw - 8px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.multiplayer-pet-notice[hidden] {
+  display: none;
+}
+
 .agent-bubble[data-tone='working'] {
   border-color: rgba(200, 245, 56, 0.65);
   color: #e9ff9b;
@@ -1268,6 +1285,13 @@ html.win7-ulw-mode .floating-side-menu {
 
 .agent-bubble.leaving {
   animation: agentBubbleOut 0.18s ease-in forwards;
+}
+
+@media (max-width: 150px) {
+  .multiplayer-pet-notice {
+    bottom: 2px;
+    padding: 2px 4px;
+  }
 }
 
 @keyframes agentBubbleOut {

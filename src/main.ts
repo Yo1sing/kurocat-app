@@ -271,6 +271,8 @@ const treatHudPillEl = document.getElementById('treat-hud-pill') as HTMLDivEleme
 const treatHudDotEl = document.getElementById('treat-hud-dot') as HTMLSpanElement | null;
 const treatHudTextEl = document.getElementById('treat-hud-text') as HTMLSpanElement | null;
 const treatHudBarFillEl = document.getElementById('treat-hud-bar-fill') as HTMLSpanElement | null;
+const petNoticeEl = document.getElementById('multiplayer-pet-notice') as HTMLDivElement;
+let petNoticeTimer: number | null = null;
 const engine = new KuroCatEngine(canvas);
 const isTauriRuntime = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 const stageHost: HandoverStageHost | undefined =
@@ -771,11 +773,11 @@ const agentCompanion = new AgentCompanionController({
 });
 
 const multiplayer = '__KUROCAT_KYLIN_V10__' in window ? null : new DesktopRoom({
-  skin: () => settings.catBreed,
   playPet: () => {
     if (privacyActive) return;
     if (active3d && engine3d) engine3d.triggerHappyDemo();
     else engine.playMultiplayerPet();
+    showPetNotice();
   },
   playBurst: () => {
     if (privacyActive) return;
@@ -812,6 +814,20 @@ if (petStageEl && typeof ResizeObserver !== 'undefined') {
   stageResizeObserver.observe(petStageEl);
 }
 window.addEventListener('pagehide', () => engine3d?.cancelHandover());
+
+function hidePetNotice(): void {
+  if (petNoticeTimer !== null) window.clearTimeout(petNoticeTimer);
+  petNoticeTimer = null;
+  petNoticeEl.hidden = true;
+  petNoticeEl.textContent = '';
+}
+
+function showPetNotice(): void {
+  if (petNoticeTimer !== null) window.clearTimeout(petNoticeTimer);
+  petNoticeEl.hidden = false;
+  petNoticeEl.textContent = t('multiplayer.pet_received');
+  petNoticeTimer = window.setTimeout(hidePetNotice, 2600);
+}
 
 function bindCanvas3dListeners(el: HTMLCanvasElement): void {
   if (canvas3dMouseDownListener) {
@@ -1444,6 +1460,7 @@ function syncMenuUI(): void {
   }
   appliedCatId = nextCatId;
   appliedCatSkin = activeCat ? { ...activeCat } : null;
+  multiplayer?.setSkin(nextCatId);
 
   engine.setHeadphones(shouldWearHeadphonesNow());
   engine.setNameTag(
@@ -2524,6 +2541,7 @@ async function bootstrap(): Promise<void> {
   await listen<boolean>('kuro-privacy', (ev) => {
     privacyActive = Boolean(ev.payload);
     if (privacyActive) {
+      hidePetNotice();
       releaseVirtualKey(true);
       syncKeyboardHoverCursor(false);
       if (treatModeActive) {
@@ -2536,6 +2554,7 @@ async function bootstrap(): Promise<void> {
   });
 
   const cleanupTransientPetOverlays = () => {
+    hidePetNotice();
     releaseVirtualKey(true);
     syncKeyboardHoverCursor(false);
     if (treatModeActive) {
@@ -3800,7 +3819,33 @@ async function bootstrap(): Promise<void> {
         });
       };
 
-      engine.onAfterRender = presentWin7Frame;
+      engine.onAfterRender = () => {
+        // ULW presents only canvas pixels. Draw the notice with the pet so it stays click-through.
+        const text = petNoticeEl.textContent;
+        if (petCtx && text) {
+          const width = window.innerWidth;
+          const height = window.innerHeight;
+          const centerX = width / 2;
+          const centerY = height - 17;
+          petCtx.save();
+          petCtx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+          petCtx.font = '600 12px "Segoe UI", "Microsoft YaHei UI", sans-serif';
+          const textWidth = Math.min(petCtx.measureText(text).width, width - 24);
+          petCtx.beginPath();
+          petCtx.moveTo(centerX - textWidth / 2, centerY);
+          petCtx.lineTo(centerX + textWidth / 2, centerY);
+          petCtx.strokeStyle = 'rgba(20, 22, 28, 0.9)';
+          petCtx.lineWidth = 22;
+          petCtx.lineCap = 'round';
+          petCtx.stroke();
+          petCtx.fillStyle = '#f2f4f8';
+          petCtx.textAlign = 'center';
+          petCtx.textBaseline = 'middle';
+          petCtx.fillText(text, centerX, centerY, textWidth);
+          petCtx.restore();
+        }
+        presentWin7Frame();
+      };
       // Kick initial presentation immediately & keep overlay bounds in sync if toast/menu resizes
       setTimeout(presentWin7Frame, 30);
       setInterval(() => syncWin7Overlay(false), 200);

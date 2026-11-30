@@ -5,6 +5,7 @@
     "code": "en-US"
   },
   "multiplayer": {
+    "pet_received": "A friend petted you",
     "title": "Cat visits",
     "server": "Server IP or hostname",
     "port": "Port",

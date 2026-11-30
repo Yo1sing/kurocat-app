@@ -2924,6 +2924,7 @@ export class KuroCatEngine {
     if (this.catBreed === 'dafeiyu') {
       const now = performance.now();
       this.wakeCat(now, 'gentle');
+      this.petEnergy = 0;
       this.dafeiyu.showBlush(now);
     } else {
       this.triggerCrossDemo(direction);
@@ -2934,10 +2935,6 @@ export class KuroCatEngine {
     if (this.privacyMode) return;
     this.dafeiyu.clearBlush();
     this.triggerHappyDemo();
-  }
-
-  public isInMultiplayerBurst(): boolean {
-    return this.catBreed === 'dafeiyu' ? this.dafeiyu.isBlushing(performance.now()) : this.isCross;
   }
 
   // ---- Flexible spine coordinate system (exact match to measured 0.3s -> 2.2s shear!) ----
@@ -3066,7 +3063,9 @@ export class KuroCatEngine {
       this.mouseLeftDown || this.mouseRightDown || now - this.lastMouseMoveAt < 320;
     const rawKeyPt = this.getKeyWorldCenter(spec);
     this.nameTag2d.onTypingImpulse(rawKeyPt.x < this.kbCenterX ? -1 : 1);
-    const useTail = this.shouldUseTailForKey(spec, rawKeyPt, activelyMousing, prevAnyKeyAt, now);
+    // On guests the shared mouse can keep one paw busy. Give random playback keys
+    // to the other paw so smart tail typing cannot replace the typing animation.
+    const useTail = realInput && this.shouldUseTailForKey(spec, rawKeyPt, activelyMousing, prevAnyKeyAt, now);
 
     if (this.catBreed === 'dafeiyu') {
       const dafeiyuLayout = this.buildDaFeiYuLayout();
@@ -3076,7 +3075,7 @@ export class KuroCatEngine {
         now - dafeiyuLayout.mouseActiveAt < 900;
       const dafeiyuUseTail =
         useTail ||
-        this.shouldUseTailForKey(spec, rawKeyPt, dafeiyuMouseBusy, prevAnyKeyAt, now);
+        (realInput && this.shouldUseTailForKey(spec, rawKeyPt, dafeiyuMouseBusy, prevAnyKeyAt, now));
       const pt = dafeiyuUseTail ? this.getTailTargetPoint(spec) : rawKeyPt;
       this.dafeiyu.onKeyDown(vk, pt, dafeiyuLayout, repeat, dafeiyuUseTail, realInput);
       if (this.showKeyBubbles) {
@@ -3302,6 +3301,20 @@ export class KuroCatEngine {
     if (this.pad.enabled && !this.tabletActive) {
       this.pad.onPointerMove(nx, ny, now);
     }
+    this.moveMousePaw(nx, ny, now);
+  }
+
+  public playMultiplayerMouseMove(nx: number, ny: number): void {
+    if (this.privacyMode) return;
+    const now = performance.now();
+    // Each sample represents fresh movement, even if its direction and strength repeat.
+    this.lastMouseNX = nx;
+    this.lastMouseNY = ny;
+    this.wakeCat(now, 'gentle', false);
+    this.moveMousePaw(nx, ny, now);
+  }
+
+  private moveMousePaw(nx: number, ny: number, now: number): void {
     this.mouseTargetOffsetX = (nx - 0.5) * (this.catBreed === 'dafeiyu' ? 14 : 20);
     this.mouseTargetOffsetY = (ny - 0.5) * (this.catBreed === 'dafeiyu' ? 11 : 18);
     this.tabletTargetPenX = (Math.max(0, Math.min(1, nx)) - 0.5) * 2;

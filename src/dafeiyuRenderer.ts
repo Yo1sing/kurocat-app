@@ -219,7 +219,7 @@ export class DaFeiYuRenderer {
     this.blushUntil = 0;
   }
 
-  public isBlushing(now: number): boolean {
+  private isBlushing(now: number): boolean {
     return now < this.blushUntil;
   }
 

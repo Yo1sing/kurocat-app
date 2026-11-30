@@ -5,6 +5,7 @@
     "code": "ko-KR"
   },
   "multiplayer": {
+    "pet_received": "친구가 쓰다듬어 줬어요",
     "title": "고양이 친구 방문",
     "server": "서버 IP 또는 호스트 이름",
     "port": "포트",

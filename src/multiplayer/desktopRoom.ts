@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen } from '@tauri-apps/api/event';
-import { isServerKey, normalizeEndpoint, roomSkin, type Activity, type Member, type RoomAction } from './protocol';
+import { isServerKey, normalizeEndpoint, roomSkin, type Activity, type Member, type RoomAction, type Skin } from './protocol';
 import { RoomClient, type RoomState } from './roomClient';
 
 export interface Sharing {
@@ -23,7 +23,6 @@ export interface RoomView extends RoomState {
 export interface GuestView { member: Member; connected: boolean }
 
 interface LocalPet {
-  skin: () => string;
   playPet: () => void;
   playBurst: () => void;
   isSleeping: () => boolean;
@@ -38,9 +37,10 @@ const IDLE_ACTIVITY: Activity = { typing: 'idle', motion: null };
 const SHARING_OFF: Sharing = { typing: false, pointer: false, wake: false };
 
 export class DesktopRoom {
+  private skin: Skin = 'black';
   private client = new RoomClient({
     sign: (serverKey) => invoke<string>('multiplayer_connection_proof', { serverKey }),
-    skin: () => roomSkin(this.pet.skin()),
+    skin: () => this.skin,
     state: () => this.onRoomChange(),
     activity: (actor, activity) => this.onActivity(actor, activity),
     action: (action) => this.onAction(action),
@@ -95,7 +95,6 @@ export class DesktopRoom {
       this.updateCapture();
       this.publishRoom();
     }).catch(() => {});
-    this.syncSkin();
     if (this.guests.size) this.syncGuests();
   }
 
@@ -138,7 +137,6 @@ export class DesktopRoom {
       this.wakeAfter = 0;
     }
     if (state.status !== 'active') this.lastActive = false;
-    this.syncSkin();
     this.updateCapture();
     const others = state.members.filter((member) => member.id !== state.you);
     const previous = new Map(this.guests);
@@ -163,13 +161,9 @@ export class DesktopRoom {
     void emitTo('room', 'kuro-room-view', view).catch(() => {});
   }
 
-  private syncSkin(): void {
-    const state = this.client.state;
-    if (state.status !== 'active') return;
-    const skin = roomSkin(this.pet.skin());
-    if (state.members.find((member) => member.id === state.you)?.skin !== skin) {
-      this.client.send({ type: 'room.skin', skin });
-    }
+  setSkin(breedId: string): void {
+    this.skin = roomSkin(breedId);
+    this.client.syncSkin();
   }
 
   private publishGuest(slot: number): void {

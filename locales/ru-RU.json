@@ -5,6 +5,7 @@
     "code": "ru-RU"
   },
   "multiplayer": {
+    "pet_received": "Тебя погладил друг",
     "title": "Коты в гостях",
     "server": "IP-адрес или имя сервера",
     "port": "Порт",

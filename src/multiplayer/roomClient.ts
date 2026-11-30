@@ -15,6 +15,7 @@ export class RoomClient {
   private serverKey = '';
   private attempt = 0;
   private token = '';
+  private sentSkin: Skin | null = null;
   private handshakeTimer = 0;
   private reconnectTimer = 0;
   private heartbeatTimer = 0;
@@ -49,6 +50,7 @@ export class RoomClient {
     this.endpoint = '';
     this.serverKey = '';
     this.token = '';
+    this.sentSkin = null;
     this.resumeUntil = 0;
     this.lastActionId = 0;
     this.state = { status: 'idle', error, you: '', members: [] };
@@ -59,6 +61,12 @@ export class RoomClient {
     if (this.socket?.readyState !== WebSocket.OPEN || this.socket.bufferedAmount > 2048) return false;
     this.socket.send(JSON.stringify({ v: VERSION, message }));
     return true;
+  }
+
+  syncSkin(): void {
+    if (this.state.status !== 'active') return;
+    const skin = this.events.skin();
+    if (skin !== this.sentSkin && this.send({ type: 'room.skin', skin })) this.sentSkin = skin;
   }
 
   private async connect(): Promise<void> {
@@ -82,7 +90,8 @@ export class RoomClient {
         this.stop('invalid_message');
         return;
       }
-      this.send({ type: 'connect', skin: this.events.skin(), token: this.token || undefined });
+      const skin = this.events.skin();
+      if (this.send({ type: 'connect', skin, token: this.token || undefined })) this.sentSkin = skin;
     };
     socket.onclose = () => {
       if (this.socket === socket) this.dropSocket(socket);
@@ -102,6 +111,7 @@ export class RoomClient {
         this.resumeUntil = 0;
         this.token = message.token;
         this.state = { status: 'active', error: '', you: message.you, members: message.members };
+        this.syncSkin();
         this.startHeartbeat(socket);
         this.events.state();
         return;
@@ -166,7 +176,10 @@ export class RoomClient {
     this.heartbeatTimer = window.setInterval(() => {
       if (this.socket !== socket) return;
       if (performance.now() - this.lastIncoming > 11_000) this.dropSocket(socket);
-      else this.send({ type: 'ping' });
+      else {
+        this.syncSkin();
+        this.send({ type: 'ping' });
+      }
     }, 4000);
   }
 

@@ -5,6 +5,7 @@
     "code": "pt-BR"
   },
   "multiplayer": {
+    "pet_received": "Um amigo fez carinho em você",
     "title": "Visitas de gatos",
     "server": "Endereço IP ou nome do servidor",
     "port": "Porta",

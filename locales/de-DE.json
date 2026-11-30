@@ -5,6 +5,7 @@
     "code": "de-DE"
   },
   "multiplayer": {
+    "pet_received": "Ein Freund hat dich gestreichelt",
     "title": "Katzenbesuche",
     "server": "IP-Adresse oder Hostname des Servers",
     "port": "Port",

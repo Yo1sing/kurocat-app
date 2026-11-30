@@ -3,9 +3,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { emitTo, listen } from '@tauri-apps/api/event';
 import { availableMonitors, getCurrentWindow, PhysicalPosition } from '@tauri-apps/api/window';
 import { KuroCatEngine } from '../catEngine';
-import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from '../catSkins';
+import { BUILTIN_WEB_CATS } from '../../website/src/builtinCats';
 import { applyDomTranslations, setActiveLocale, t } from '../i18n';
 import type { GuestView } from './desktopRoom';
+import { HeadStroke } from './headStroke';
 import { DIRECTIONS, type Activity, type Motion, type RoomAction, type Typing } from './protocol';
 
 const guestWindow = getCurrentWindow();
@@ -15,13 +16,18 @@ const pet = document.querySelector<HTMLButtonElement>('#guest-pet')!;
 const handle = document.querySelector<HTMLButtonElement>('#guest-drag')!;
 const engine = new KuroCatEngine(document.querySelector<HTMLCanvasElement>('#guest-canvas')!, { embedded: true });
 const keyDelays = { slow: 530, medium: 230, fast: 125 };
+const ACTIVITY_TIMEOUT_MS = 1000;
+const BURST_TYPING_GRACE_MS = 500;
+const KEY_HOLD_MS = 85;
 const motionScales = { low: 0.19, medium: 0.32, high: 0.47 };
-let skins = DEFAULT_BUILTIN_CATS;
+const headStroke = new HeadStroke();
+let lastPetAt = -Infinity;
 let guest: GuestView | null = null;
 let currentKey: number | null = null;
 let keyUpAt = 0;
 let nextKeyAt = 0;
-let validUntil = 0;
+let typingUntil = 0;
+let motionUntil = 0;
 let typing: Typing = 'idle';
 let activityTimer = 0;
 
@@ -30,56 +36,93 @@ function releaseKey(): void {
   currentKey = null;
 }
 
-function gaze(motion: Motion | null): void {
-  const angle = motion ? DIRECTIONS.indexOf(motion.direction) * Math.PI / 4 : 0;
-  const distance = motion ? motionScales[motion.strength] : 0;
-  engine.onWindowCursor(0.5 + Math.cos(angle) * distance, 0.38 + Math.sin(angle) * distance * 0.7, false);
+function showPointerMotion(motion: Motion | null): void {
+  if (!motion) {
+    engine.onWindowCursor(0.5, 0.38, false);
+    return;
+  }
+  const angle = DIRECTIONS.indexOf(motion.direction) * Math.PI / 4;
+  const distance = motionScales[motion.strength];
+  const dx = Math.cos(angle) * distance;
+  const dy = Math.sin(angle) * distance;
+  engine.onWindowCursor(0.5 + dx, 0.38 + dy * 0.7, false);
+  engine.playMultiplayerMouseMove(0.5 + dx, 0.5 + dy);
+}
+
+function stopTyping(): void {
+  typingUntil = 0;
+  nextKeyAt = 0;
+  typing = 'idle';
+  releaseKey();
 }
 
 function stopActivity(): void {
   window.clearInterval(activityTimer);
   activityTimer = 0;
-  validUntil = 0;
-  nextKeyAt = 0;
-  typing = 'idle';
-  releaseKey();
-  gaze(null);
+  motionUntil = 0;
+  stopTyping();
+  showPointerMotion(null);
 }
 
 function tick(): void {
   const now = performance.now();
-  if (now >= validUntil || !guest?.connected) {
+  if (!guest?.connected || now >= Math.max(typingUntil, motionUntil)) {
     stopActivity();
     return;
   }
+  if (typing !== 'idle' && now >= typingUntil) stopTyping();
+  if (motionUntil && now >= motionUntil) {
+    motionUntil = 0;
+    showPointerMotion(null);
+  }
   if (now >= keyUpAt) releaseKey();
-  if (typing !== 'idle' && now >= nextKeyAt && currentKey === null && !engine.isInMultiplayerBurst()) {
+  if (typing !== 'idle' && now >= nextKeyAt && currentKey === null) {
     currentKey = 0x41 + Math.floor(Math.random() * 26);
     engine.playMultiplayerKey(currentKey);
-    keyUpAt = now + 65;
+    keyUpAt = now + KEY_HOLD_MS;
     nextKeyAt = now + keyDelays[typing] * (0.82 + Math.random() * 0.36);
   }
 }
 
+function startActivityTimer(): void {
+  if (!activityTimer) activityTimer = window.setInterval(tick, 35);
+  tick();
+}
+
 function updateActivity(activity: Activity): void {
   if (!guest?.connected) return;
-  if (activity.typing === 'idle' && !activity.motion) {
-    stopActivity();
-    return;
+  const now = performance.now();
+  if (activity.typing === 'idle') {
+    stopTyping();
+  } else {
+    if (typingUntil <= now) nextKeyAt = now;
+    typing = activity.typing;
+    typingUntil = now + ACTIVITY_TIMEOUT_MS;
   }
-  if (typing === 'idle') nextKeyAt = performance.now();
-  typing = activity.typing;
-  validUntil = performance.now() + 1000;
-  gaze(activity.motion);
-  if (!activityTimer) activityTimer = window.setInterval(tick, 35);
+  motionUntil = activity.motion ? now + ACTIVITY_TIMEOUT_MS : 0;
+  showPointerMotion(activity.motion);
+  startActivityTimer();
+}
+
+function playTypingBurst(): void {
+  engine.playMultiplayerBurst();
+  // The action and the activity snapshot travel separately. Start typing even if the
+  // action arrives first, and let the next snapshot take over (including an idle one).
+  const now = performance.now();
+  if (typingUntil <= now) nextKeyAt = now;
+  typing = 'fast';
+  typingUntil = Math.max(typingUntil, now + BURST_TYPING_GRACE_MS);
+  startActivityTimer();
 }
 
 function render(view: GuestView): void {
   const changed = guest?.member.id !== view.member.id || guest?.member.skin !== view.member.skin;
+  if (changed || !view.connected) headStroke.reset();
   if (changed) {
     stopActivity();
-    engine.setCatAppearance(view.member.skin, skins.find((skin) => skin.id === view.member.skin));
+    engine.setCatAppearance(view.member.skin, BUILTIN_WEB_CATS.find((skin) => skin.id === view.member.skin));
     engine.triggerWakeDemo();
+    if (!guest) engine.start();
   }
   guest = view;
   if (!view.connected) stopActivity();
@@ -112,14 +155,38 @@ async function localize(): Promise<void> {
   if (guest) render(guest);
 }
 
+function sendPet(): void {
+  const now = performance.now();
+  if (!guest?.connected || now - lastPetAt < 650) return;
+  lastPetAt = now;
+  void emitTo('main', 'kuro-room-guest-pet', { slot, member: guest.member.id }).catch(() => {});
+}
+
+function onPetPointerMove(event: PointerEvent): void {
+  if (!event.isTrusted) return;
+  if (!guest?.connected || event.pointerType !== 'mouse' || event.buttons !== 0) {
+    headStroke.reset();
+    return;
+  }
+  const point = engine.clientToLogical(event.clientX, event.clientY);
+  const { head } = engine.getCatHitZonesLogical();
+  if (!point || Math.hypot((point.x - head.x) / head.rx, (point.y - head.y) / head.ry) > 1) {
+    headStroke.reset();
+    return;
+  }
+  if (headStroke.move(point, performance.now())) sendPet();
+}
+
 async function boot(): Promise<void> {
   engine.showKeyBubbles = false;
   engine.setFpsCap(30);
-  gaze(null);
-  engine.start();
-  pet.addEventListener('click', () => {
-    if (guest?.connected) void emitTo('main', 'kuro-room-guest-pet', { slot, member: guest.member.id }).catch(() => {});
-  });
+  showPointerMotion(null);
+  pet.addEventListener('click', sendPet);
+  pet.addEventListener('pointermove', onPetPointerMove);
+  pet.addEventListener('pointerdown', () => headStroke.reset());
+  pet.addEventListener('pointerleave', () => headStroke.reset());
+  pet.addEventListener('pointercancel', () => headStroke.reset());
+  window.addEventListener('blur', () => headStroke.reset());
   handle.addEventListener('pointerdown', (event) => {
     if (event.button === 0) void guestWindow.startDragging().catch(() => {});
   });
@@ -132,18 +199,13 @@ async function boot(): Promise<void> {
     listen<RoomAction>('kuro-room-guest-action', ({ payload }) => {
       if (guest?.member.id !== payload.target || !guest.connected) return;
       if (payload.kind === 'typing_burst') {
-        releaseKey();
-        engine.playMultiplayerBurst();
+        playTypingBurst();
       } else {
         engine.playMultiplayerPet();
       }
     }, options),
     listen('kuro-settings', () => void localize()),
   ]);
-  void invoke<CatSkinConfig[]>('get_multiplayer_cats').then((next) => {
-    skins = next;
-    if (guest) engine.setCatAppearance(guest.member.skin, skins.find((skin) => skin.id === guest?.member.skin));
-  }).catch(() => {});
   void setupPosition().catch(() => {});
   await emitTo('main', 'kuro-room-guest-ready', slot);
   void localize();

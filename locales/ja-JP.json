@@ -5,6 +5,7 @@
     "code": "ja-JP"
   },
   "multiplayer": {
+    "pet_received": "友だちがなでてくれた",
     "title": "猫のおともだち",
     "server": "サーバーの IP またはホスト名",
     "port": "ポート",
